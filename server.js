@@ -1,4 +1,4 @@
-const http = require("http");
+require('./pwa.js');const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { WebSocketServer } = require("ws");
