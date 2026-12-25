@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alien Arena</title>
+<style>
+body{margin:0;background:#0b1019;color:#fff;font-family:Arial;text-align:center}
+#wrap{max-width:520px;margin:auto;padding:10px}
+button,input,select{padding:11px;margin:4px;border-radius:8px;border:0;font-size:15px}
+button{background:#1fbf8f;cursor:pointer;font-weight:bold}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size}
+.sq{display:flex;align-items:center;justify-content:center;font-size:9.5cqw;cursor:pointer;
+    aspect-ratio:1;font-family:"Segoe UI Symbol",sans-serif;line-height:1}
+.l{background:#e0eddb}.d{background:#568e79}
+.sel{background:#f3da60}.hint{box-shadow:inset 0 0 0 4px #1464ff}
+.pw{color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}.pb{color:#111}
+#fx{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    background:#007f74dd;font-size:12vw;font-weight:900;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+    <h2>👽 Alien Arena</h2><a href=/lessons.html style=color:gold>📚 Школа</a><br>
+    <a href="/index.html" style="color:#6fc">🤖 Играть с ботом</a>
+    <div>
+        <input id="name" placeholder="Твой ник" maxlength="20">
+        <button id="find">🔎 Найти игрока</button>
+        <button id="stop">Сдаться / отмена</button>
+    </div>
+    <div>
+        <select id="theme"></select>
+        <button id="puzzle">🧩 Задача</button>
+    </div>
+    <h3 id="status">Выбери режим</h3>
+    <div id="board"></div>
+</div>
+<div id="fx">!! BRILLIANT</div>
+
+<script type="module">
+import { Chess } from "/chess.js";
+const $ = id => document.getElementById(id);
+const icons = { k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
+let game = new Chess(), mode = null, color = "w", selected = null;
+let ws = null, puzzles = null, solution = [], step = 0, info = "", timer;
+
+const status = text => $("status").textContent = text;
+$("name").value = localStorage.getItem("nick") || "";
+
+function draw() {
+    $("board").replaceChildren();
+    const legal = selected ? game.moves({ square: selected, verbose: true }) : [];
+    for (let i = 0; i < 64; i++) {
+        const n = color === "w" ? i : 63 - i;
+        const name = "abcdefgh"[n % 8] + (8 - Math.floor(n / 8));
+        const el = document.createElement("div");
+        const piece = game.get(name);
+        el.className = "sq " + ((Math.floor(i / 8) + i) % 2 ? "d" : "l");
+        if (name === selected) el.classList.add("sel");
+        if (legal.some(m => m.to === name)) el.classList.add("hint");
+        if (piece) {
+            el.textContent = icons[piece.type];
+            el.classList.add("p" + piece.color);
+        }
+        el.onclick = () => click(name);
+        $("board").appendChild(el);
+    }
+}
+
+function flash() {
+    clearTimeout(timer);
+    $("fx").style.display = "flex";
+    timer = setTimeout(() => $("fx").style.display = "none", 700);
+}
+
+function click(square) {
+    if (!mode || game.turn() !== color) return;
+    const move = selected && game.moves({ square: selected, verbose: true })
+        .find(m => m.to === square);
+    if (!move) {
+        selected = game.get(square)?.color === color ? square : null;
+        return draw();
+    }
+    let promotion;
+    if (move.promotion) {
+        promotion = prompt("Фигура: q ферзь, r ладья, b слон, n конь", "q");
+        if (!["q","r","b","n"].includes(promotion)) promotion = "q";
+    }
+    const data = { from: selected, to: square, promotion };
+    selected = null;
+
+    if (mode === "online") {
+        ws.send(JSON.stringify({ type: "move", ...data }));
+        return draw();
+    }
+
+    // Задача: сверяем ход с решением
+    game.move(data);
+    const uci = data.from + data.to + (promotion || "");
+    if (uci !== solution[step] && !game.isCheckmate()) {
+        game.undo();
+        status("❌ Неверно, попробуй ещё. " + info);
+        return draw();
+    }
+    flash();
+    step++;
+    draw();
+    if (step >= solution.length || game.isCheckmate()) {
+        mode = null;
+        return status("✅ Задача решена!");
+    }
+    mode = "wait";
+    setTimeout(() => {
+        if (mode !== "wait") return;
+        apply(solution[step++]);
+        mode = "puzzle";
+        status("Верно! Продолжай. " + info);
+    }, 800);
+}
+
+function apply(uci) {
+    game.move({ from: uci.slice(0,2), to: uci.slice(2,4), promotion: uci[4] });
+    draw();
+}
+
+function leave() {
+    if (ws) { ws.onclose = null; ws.close(); ws = null; }
+    mode = null;
+    selected = null;
+}
+
+$("find").onclick = () => {
+    if (mode === "online") return;
+    leave();
+    const name = $("name").value.trim();
+    if (!name) return status("Напиши ник");
+    localStorage.setItem("nick", name);
+    let token = localStorage.getItem("token_" + name);
+    if (!token) {
+        token = Math.random().toString(36).slice(2) + Date.now();
+        localStorage.setItem("token_" + name, token);
+    }
+    status("Подключение...");
+    ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host);
+    ws.onopen = () => ws.send(JSON.stringify({ type: "find", name, token }));
+    ws.onclose = () => { mode = null; status("❌ Связь потеряна"); };
+    ws.onmessage = e => {
+        const m = JSON.parse(e.data);
+        if (m.type === "queued") status("🔎 Ищем соперника... Эло: " + m.rating);
+        if (m.type === "start") {
+            game = new Chess();
+            color = m.color;
+            mode = "online";
+            info = `Вы (${m.rating}) против ${m.opp} (${m.oppRating}). ` +
+                (color === "w" ? "Вы белые." : "Вы чёрные.");
+            status(info);
+            draw();
+        }
+        if (m.type === "move") {
+            game.move({ from: m.from, to: m.to, promotion: m.promotion });
+            selected = null;
+            flash();
+            draw();
+            status(info + (game.turn() === color ? " Ваш ход" : " Ход соперника"));
+        }
+        if (m.type === "end") {
+            mode = null;
+            status(`${m.text} Эло: ${m.rating} (${m.delta > 0 ? "+" : ""}${m.delta})`);
+        }
+    };
+};
+
+$("stop").onclick = () => {
+    if (mode === "online") {
+        if (confirm("Сдаться? Будет -6 Эло")) ws.send(JSON.stringify({ type: "resign" }));
+    } else {
+        leave();
+        status("Поиск отменён");
+    }
+};
+
+$("puzzle").onclick = () => {
+    if (!puzzles) return status("Сначала скачай задачи (get-puzzles.js)");
+    if (mode === "online") return status("Сначала закончи партию");
+    leave();
+    const list = puzzles[$("theme").value];
+    const p = list[Math.floor(Math.random() * list.length)];
+    game = new Chess(p.fen);
+    solution = p.moves.split(" ");
+    color = game.turn() === "w" ? "b" : "w";
+    apply(solution[0]);
+    step = 1;
+    mode = "puzzle";
+    info = `Рейтинг ${p.rating}. Ходят ${color === "w" ? "белые" : "чёрные"}`;
+    status(info);
+};
+
+fetch("/puzzles.json").then(r => r.json()).then(data => {
+    puzzles = data;
+    for (const theme in data) {
+        if (data[theme].length) {
+            $("theme").add(new Option(`${theme} (${data[theme].length})`, theme));
+        }
+    }
+}).catch(() => {});
+
+draw();
+</script>
+</body>
+</html>

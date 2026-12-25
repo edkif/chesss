@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Школа Alien</title>
+<style>
+body{margin:0;background:#0b1019;color:#fff;font-family:Arial;text-align:center}
+#wrap{max-width:520px;margin:auto;padding:10px}
+button,select{padding:11px;margin:4px;border-radius:8px;border:0;font-size:15px}
+button{background:#1fbf8f;font-weight:bold;cursor:pointer}
+#board{display:grid;grid-template-columns:repeat(8,1fr);container-type:inline-size}
+.sq{aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    font-size:9.5cqw;line-height:1;cursor:pointer;font-family:"Segoe UI Symbol",sans-serif}
+.l{background:#e0eddb}.d{background:#568e79}
+.sel,.last{background:#f3da60}
+.pw{color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}.pb{color:#111}
+#text{line-height:1.5;min-height:70px}
+a{color:#6fc}
+</style>
+</head>
+<body>
+<div id="wrap">
+    <h2>📚 Школа Alien</h2>
+    <a href="/arena.html">← На арену</a>
+    <div>
+        <select id="lesson"></select>
+        <button id="prev">◀</button>
+        <button id="next">▶</button>
+    </div>
+    <div id="daily"></div>
+    <p id="text"></p>
+    <div id="board"></div>
+</div>
+
+<script type="module">
+import { Chess } from "/chess.js";
+const $ = id => document.getElementById(id);
+const icons = { k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
+const start = new Chess().fen();
+
+// [раздел, название, позиция, ходы, объяснение]
+const lessons = [
+ ["Дебют","Итальянская партия",start,"e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6",
+  "Займи центр пешкой, развей коня и слона. Слон на c4 смотрит на слабый пункт f7. Ход c3 готовит d4."],
+ ["Дебют","Испанская партия",start,"e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7",
+  "Слон давит на коня, который защищает пешку e5. Белые рано делают рокировку."],
+ ["Дебют","Сицилианская защита",start,"e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6",
+  "Чёрные меняют боковую пешку c на центральную d и получают игру по линии c."],
+ ["Дебют","Ферзевый гамбит",start,"d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7",
+  "Белые пешкой c атакуют центр чёрных. Фигуры развиваются с давлением на d5."],
+ ["Мидшпиль","Вилка","r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1","Nc7+ Kd7 Nxa8",
+  "Конь одновременно нападает на короля и ладью. Король уходит, и ладья достаётся тебе."],
+ ["Мидшпиль","Связка","4k3/8/2n5/8/3P4/8/8/4KB2 w - - 0 1","Bb5 Kd7 d5 Kd6 dxc6",
+  "Конь связан и не может уйти, потому что за ним король. Атакуй связанную фигуру пешкой."],
+ ["Мидшпиль","Сквозной удар","4q3/8/8/4k3/8/8/8/R5K1 w - - 0 1","Re1+ Kd5 Rxe8",
+  "Шах заставляет короля отойти, а за ним стоит ферзь."],
+ ["Мидшпиль","Слабая последняя горизонталь","6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1","Rd8#",
+  "Свои пешки заперли короля. Оставляй ему форточку, например ходом h6."],
+ ["Эндшпиль","Мат ферзём","7k/8/5K2/8/8/8/8/6Q1 w - - 0 1","Qg7#",
+  "Король защищает ферзя, и ферзь ставит мат вплотную."],
+ ["Эндшпиль","Мат ладьёй","4k3/8/4K3/8/8/8/8/R7 w - - 0 1","Ra8#",
+  "Короли стоят друг напротив друга, ладья даёт шах по последней горизонтали."],
+ ["Эндшпиль","Мат двумя ладьями","7k/R7/8/8/8/8/8/1R4K1 w - - 0 1","Rb8#",
+  "Одна ладья отрезает горизонталь, вторая ставит мат. Это приём «лесенка»."],
+ ["Эндшпиль","Проведение пешки","4k3/8/4K3/4P3/8/8/8/8 w - - 0 1","Kd6 Kd8 e6 Ke8 e7 Kf7 Kd7 Kg7 e8=Q",
+  "Король идёт впереди пешки и помогает ей пройти в ферзи."],
+ ["Эндшпиль","Правило квадрата","8/8/8/P6k/8/8/8/K7 w - - 0 1","a6 Kg6 a7 Kf7 a8=Q",
+  "Если король соперника не может войти в квадрат пешки, она пройдёт сама."]
+];
+
+let game = new Chess(), lesson = 0, step = 0;
+let puzzle = null, selected = null, last = [];
+
+function draw() {
+    $("board").replaceChildren();
+    for (let i = 0; i < 64; i++) {
+        const n = puzzle && puzzle.color === "b" ? 63 - i : i;
+        const name = "abcdefgh"[n % 8] + (8 - Math.floor(n / 8));
+        const el = document.createElement("div");
+        const p = game.get(name);
+        el.className = "sq " + ((Math.floor(i / 8) + i) % 2 ? "d" : "l");
+        if (last.includes(name)) el.classList.add("last");
+        if (name === selected) el.classList.add("sel");
+        if (p) { el.textContent = icons[p.type]; el.classList.add("p" + p.color); }
+        el.onclick = () => click(name);
+        $("board").appendChild(el);
+    }
+}
+
+function show() {
+    puzzle = null; selected = null; last = [];
+    const [type, name, fen, moves, text] = lessons[lesson];
+    game = new Chess(fen);
+    const list = moves.split(" ");
+    for (const san of list.slice(0, step)) {
+        const m = game.move(san);
+        last = [m.from, m.to];
+    }
+    $("text").textContent = `${type}: ${name}. ${text} (ход ${step}/${list.length})`;
+    draw();
+}
+
+lessons.forEach((l, i) => $("lesson").add(new Option(l[0] + ": " + l[1], i)));
+$("lesson").onchange = () => { lesson = Number($("lesson").value); step = 0; show(); };
+$("next").onclick = () => {
+    if (puzzle) return;
+    step = Math.min(step + 1, lessons[lesson][3].split(" ").length);
+    show();
+};
+$("prev").onclick = () => {
+    if (puzzle) return;
+    step = Math.max(step - 1, 0);
+    show();
+};
+
+/* Ежедневные задачи */
+const now = new Date();
+const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
+let save = JSON.parse(localStorage.getItem("daily") || "{}");
+if (save.day !== day) save = { day, done: [], streak: save.streak || 0, full: save.full };
+if (save.full !== undefined && day - save.full > 1) save.streak = 0;
+
+function play(uci) {
+    const m = game.move({ from: uci.slice(0,2), to: uci.slice(2,4), promotion: uci[4] });
+    last = [m.from, m.to];
+}
+
+function openPuzzle(data, index) {
+    game = new Chess(data.fen);
+    const moves = data.moves.split(" ");
+    puzzle = { index, moves, step: 1, wait: false,
+        color: game.turn() === "w" ? "b" : "w" };
+    selected = null;
+    play(moves[0]);
+    $("text").textContent = "Задача дня " + (index + 1) + ": ходят " +
+        (puzzle.color === "w" ? "белые" : "чёрные");
+    draw();
+}
+
+function solved() {
+    if (!save.done.includes(puzzle.index)) save.done.push(puzzle.index);
+    if (save.done.length === 3 && save.full !== day) {
+        save.streak++;
+        save.full = day;
+    }
+    localStorage.setItem("daily", JSON.stringify(save));
+    puzzle.wait = true;
+    $("text").textContent = `✅ Решено! Сегодня ${save.done.length}/3. Серия дней: ${save.streak} 🔥`;
+}
+
+function click(square) {
+    if (!puzzle || puzzle.wait || game.turn() !== puzzle.color) return;
+    const move = selected && game.moves({ square: selected, verbose: true })
+        .find(m => m.to === square);
+    if (!move) {
+        selected = game.get(square)?.color === puzzle.color ? square : null;
+        return draw();
+    }
+    const expected = puzzle.moves[puzzle.step];
+    let promotion = "";
+    if (move.promotion) {
+        promotion = prompt("q ферзь, r ладья, b слон, n конь", "q");
+        if (!["q","r","b","n"].includes(promotion)) promotion = "q";
+    }
+    const uci = selected + square + promotion;
+    selected = null;
+    play(uci);
+    if (uci !== expected && !game.isCheckmate()) {
+        game.undo();
+        last = [];
+        $("text").textContent = "❌ Неверно, попробуй ещё";
+        return draw();
+    }
+    puzzle.step++;
+    draw();
+    if (puzzle.step >= puzzle.moves.length || game.isCheckmate()) return solved();
+
+    const current = puzzle;
+    current.wait = true;
+    setTimeout(() => {
+        if (puzzle !== current) return;
+        play(current.moves[current.step++]);
+        current.wait = false;
+        $("text").textContent = "Верно! Продолжай";
+        draw();
+    }, 700);
+}
+
+fetch("/puzzles.json").then(r => r.json()).then(all => {
+    ["mateIn1", "fork", "endgame"].forEach((theme, i) => {
+        const button = document.createElement("button");
+        button.textContent = "📅 " + ["Мат в 1", "Вилка", "Эндшпиль"][i];
+        button.onclick = () => openPuzzle(all[theme][day % all[theme].length], i);
+        $("daily").appendChild(button);
+    });
+}).catch(() => $("daily").textContent = "Сначала запусти: node get-puzzles.js");
+
+show();
+</script>
+</body>

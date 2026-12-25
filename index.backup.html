@@ -1,0 +1,2765 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+
+<title>Witty Alien Chess</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at top, #153c42, transparent 55%),
+        #0b1019;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+h1 {
+    text-align: center;
+    color: #58ffac;
+    text-shadow: 0 0 25px #00ff8866;
+    font-size: clamp(24px,4vw,44px);
+    margin: 20px 0 5px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #36ddcc;
+    font-weight: bold;
+    letter-spacing: 4px;
+    margin-bottom: 25px;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: minmax(0,680px) 320px;
+    gap: 20px;
+    max-width: 1060px;
+    margin: auto;
+    padding: 15px;
+}
+
+.panel {
+    background: #172231;
+    border: 1px solid #304458;
+    border-radius: 16px;
+    padding: 17px;
+    margin-bottom: 14px;
+}
+
+.panel h3 {
+    margin: 0 0 15px;
+    color: #4fffc2;
+}
+
+.player {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    gap: 12px;
+    margin: 10px 0;
+    background: #172231;
+    border: 2px solid transparent;
+    border-radius: 14px;
+}
+
+.player.active {
+    border-color: #48f99a;
+    box-shadow: 0 0 15px #48f99a30;
+}
+
+.avatar {
+    font-size: 40px;
+}
+
+.playerName {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.playerInfo {
+    color: #9db4cc;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.boardArea {
+    display: flex;
+    gap: 8px;
+}
+
+.boardWrapper {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(8,1fr);
+    grid-template-rows: repeat(8,1fr);
+    aspect-ratio: 1;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 10px;
+    container-type: inline-size;
+    user-select: none;
+    box-shadow: 0 0 30px #0005;
+}
+
+.square {
+    display: grid;
+    place-items: center;
+    position: relative;
+    cursor: pointer;
+}
+
+.light {
+    background: #e0eddb;
+}
+
+.dark {
+    background: #568e79;
+}
+
+.square.last {
+    background: #b5cf63;
+}
+
+.square.selected {
+    background: #f3da60;
+}
+
+.square.check {
+    background: #ef5050;
+}
+
+.square:hover {
+    box-shadow: inset 0 0 0 3px #ffffff77;
+}
+
+.piece {
+    font-family: "Segoe UI Symbol",
+                 "DejaVu Sans",sans-serif;
+    font-size: 10.3cqw;
+    line-height: 1;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.whitePiece {
+    color: white;
+    -webkit-text-stroke: 1.2px #202735;
+    text-shadow: 0 3px 3px #0005;
+}
+
+.blackPiece {
+    color: #202735;
+    text-shadow: 0 2px 2px #0003;
+}
+
+.dot {
+    position: absolute;
+    width: 30%;
+    height: 30%;
+    border-radius: 50%;
+    background: #123b3066;
+}
+
+.capture {
+    position: absolute;
+    width: 90%;
+    height: 90%;
+    border: 6px solid #17382e66;
+    border-radius: 50%;
+}
+
+.coord {
+    position: absolute;
+    font-size: 1.9cqw;
+    color: #263c36;
+    font-weight: bold;
+}
+
+.dark .coord {
+    color: #e5fff5;
+}
+
+.rank {
+    top: 3px;
+    left: 4px;
+}
+
+.file {
+    bottom: 3px;
+    right: 4px;
+}
+
+button,select {
+    width: 100%;
+    background: #283b52;
+    border: 1px solid #3e5870;
+    color: white;
+    font-weight: bold;
+    border-radius: 10px;
+    font-size: 15px;
+    padding: 13px;
+    cursor: pointer;
+    transition: 0.2s;
+    margin-top: 8px;
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: #365a76;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.primary {
+    background: linear-gradient(135deg,#48ed8d,#19bc9e);
+    color: #08271c;
+    border: none;
+    font-size: 17px;
+    padding: 16px;
+}
+
+.primary:hover:not(:disabled) {
+    background: #75ffb3;
+}
+
+.hintButton {
+    background: #856320;
+    border-color: #ffce53;
+    color: #fff2ae;
+}
+
+.danger {
+    background: #713441;
+}
+
+label {
+    display: block;
+    margin-top: 12px;
+    color: #adc5d9;
+    font-size: 14px;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+}
+
+#status {
+    text-align: center;
+    font-size: 18px;
+    padding: 15px;
+    color: #65ffac;
+    background: #15332e;
+    border-radius: 12px;
+}
+
+.small {
+    font-size: 13px;
+    color: #96aec6;
+    line-height: 1.5;
+}
+
+#history {
+    max-height: 220px;
+    overflow-y: auto;
+    font-family: monospace;
+    font-size: 16px;
+}
+
+.moveRow {
+    display: grid;
+    grid-template-columns: 32px 1fr 1fr;
+    padding: 8px;
+    border-bottom: 1px solid #ffffff10;
+}
+
+.moveRow:nth-child(odd) {
+    background: #ffffff06;
+}
+
+.moveCell {
+    color: white;
+    padding: 4px;
+    border-radius: 5px;
+}
+
+.moveCell.current {
+    background: #258d70;
+}
+
+.moveCell.clickable {
+    cursor: pointer;
+}
+
+.moveCell.clickable:hover {
+    background: #376483;
+}
+
+#arrowLayer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 8;
+}
+
+#bestArrow {
+    stroke: #12ed62;
+    stroke-width: 0.17;
+    stroke-linecap: round;
+    opacity: 0.9;
+}
+
+#playedArrow {
+    stroke: #ff4646;
+    stroke-width: 0.14;
+    stroke-linecap: round;
+    opacity: 0.8;
+}
+
+#evaluationBar {
+    display: none;
+    width: 28px;
+    background: #242a36;
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+}
+
+#whiteBar {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 50%;
+    background: #ffffff;
+    transition: height 0.4s;
+}
+
+#analysisPanel {
+    display: none;
+    border-color: #3aaf85;
+}
+
+#score {
+    text-align: center;
+    color: #65ffae;
+    font-size: 34px;
+    font-weight: bold;
+    padding: 12px;
+}
+
+#bestMove {
+    color: #69ff9a;
+    font-size: 19px;
+    font-weight: bold;
+    margin: 12px 0;
+}
+
+#playedMove {
+    color: #ffca76;
+    margin-bottom: 12px;
+}
+
+#variation {
+    color: #a9c6df;
+    font-family: monospace;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.navigation {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 6px;
+}
+
+.navigation button {
+    font-size: 20px;
+    padding: 10px 5px;
+}
+
+#brilliant {
+    position: fixed;
+    inset: 0;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background:
+        radial-gradient(circle,#008f82d9,#00121bdd);
+    z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#brilliant.show {
+    display: flex;
+    animation: flash 1.1s forwards;
+}
+
+.brilliantCircle {
+    width: min(58vw,40vh,330px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg,#36ffdc,#009e96);
+    color: white;
+    font-size: min(36vw,27vh,210px);
+    font-weight: 900;
+    border: 6px solid #aaffef;
+    border-radius: 50%;
+    box-shadow:
+        0 0 45px #00ffda,
+        0 0 100px #00ffba;
+    animation: pop 1.1s forwards;
+}
+
+.brilliantTitle {
+    color: #a6fff0;
+    font-size: clamp(32px,7vw,85px);
+    font-weight: 900;
+    margin-top: 25px;
+    text-shadow: 0 0 25px #00ffcf;
+}
+
+#brilliantMove {
+    font-size: 35px;
+    margin-top: 12px;
+    font-weight: bold;
+}
+
+.particle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    top: 50%;
+    left: 50%;
+    background: #62ffdd;
+    box-shadow: 0 0 15px #00ffcc;
+    animation: fly 1s ease-out forwards;
+}
+
+@keyframes flash {
+    0% { opacity: 0; }
+    15% { opacity: 1; }
+    72% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes pop {
+    0% { transform: scale(0.1) rotate(-30deg); }
+    30% { transform: scale(1.16) rotate(7deg); }
+    55% { transform: scale(1); }
+    100% { transform: scale(1.1); }
+}
+
+@keyframes fly {
+    to {
+        transform:
+            translate(var(--x),var(--y))
+            rotate(500deg);
+        opacity: 0;
+    }
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000b;
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal.visible {
+    display: flex;
+}
+
+.modalBox {
+    width: min(420px,100%);
+    background: #172637;
+    padding: 28px;
+    text-align: center;
+    border-radius: 20px;
+    border: 2px solid #49eeb0;
+    box-shadow: 0 0 45px #00ffaa33;
+}
+
+.modalBox h2 {
+    color: #65ffac;
+}
+
+#resultIcon {
+    font-size: 75px;
+}
+
+#promotionButtons {
+    display: flex;
+    gap: 7px;
+}
+
+#promotionButtons button {
+    font-size: 42px;
+    padding: 10px 3px;
+}
+
+#analysisButton {
+    background: #245c91;
+    border-color: #58a8fa;
+    font-size: 17px;
+}
+
+#engineStatus {
+    margin-top: 12px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media(max-width:850px) {
+    .container {
+        grid-template-columns: 1fr;
+        max-width: 680px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .particle {
+        display: none;
+    }
+
+    .brilliantCircle {
+        animation: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>👽 WITTY ALIEN CHESS</h1>
+
+<div class="subtitle">
+    BRILLIANT EDITION
+</div>
+
+<div class="container">
+
+<main>
+
+    <div class="player" id="topPlayer">
+        <div class="avatar" id="topAvatar">👽</div>
+        <div>
+            <div class="playerName" id="topName">
+                Alien Bot
+            </div>
+            <div class="playerInfo" id="topInfo">
+                Чёрные
+            </div>
+        </div>
+    </div>
+
+    <div class="boardArea">
+
+        <div id="evaluationBar">
+            <div id="whiteBar"></div>
+        </div>
+
+        <div class="boardWrapper">
+
+            <div id="board"></div>
+
+            <svg id="arrowLayer"
+                 viewBox="0 0 8 8"
+                 preserveAspectRatio="none">
+
+                <defs>
+                    <marker id="greenHead"
+                            markerWidth="3"
+                            markerHeight="3"
+                            refX="2.7"
+                            refY="1.5"
+                            orient="auto">
+
+                        <path d="M0,0 L3,1.5 L0,3 Z"
+                              fill="#12ed62"/>
+                    </marker>
+
+                    <marker id="redHead"
+                            markerWidth="3"
+                            markerHeight="3"
+                            refX="2.7"
+                            refY="1.5"
+                            orient="auto">
+
+                        <path d="M0,0 L3,1.5 L0,3 Z"
+                              fill="#ff4646"/>
+                    </marker>
+                </defs>
+
+                <line id="playedArrow"
+                      marker-end="url(#redHead)"
+                      style="display:none"/>
+
+                <line id="bestArrow"
+                      marker-end="url(#greenHead)"
+                      style="display:none"/>
+
+            </svg>
+
+        </div>
+
+    </div>
+
+    <div class="player" id="bottomPlayer">
+        <div class="avatar" id="bottomAvatar">😎</div>
+        <div>
+            <div class="playerName" id="bottomName">
+                Вы
+            </div>
+            <div class="playerInfo" id="bottomInfo">
+                Белые
+            </div>
+        </div>
+    </div>
+
+    <div id="status">
+        Загрузка игры...
+    </div>
+
+</main>
+
+<aside>
+
+    <div class="panel" id="gameSettings">
+
+        <h3>🎮 Настройки партии</h3>
+
+        <label>Режим игры</label>
+
+        <select id="mode">
+            <option value="bot">🤖 Против бота</option>
+            <option value="friend">👥 Вдвоём</option>
+        </select>
+
+        <label>Сложность</label>
+
+        <select id="difficulty">
+            <option value="1">🐣 Новичок — ∞ подсказок</option>
+            <option value="2" selected>😎 Любитель — 10</option>
+            <option value="3">👽 Инопланетянин — 5</option>
+            <option value="4">🔥 Профессионал — 3</option>
+            <option value="5">💀 Гроссмейстер — 1</option>
+            <option value="6">🧠 Stockfish — 0</option>
+        </select>
+
+        <label>Ваш цвет</label>
+
+        <select id="color">
+            <option value="w">⚪ Белые</option>
+            <option value="b">⚫ Чёрные</option>
+            <option value="random">🎲 Случайный</option>
+        </select>
+
+        <button class="primary" id="newGame">
+            ▶ Новая игра
+        </button>
+
+        <button class="hintButton" id="hint">
+            💡 Лучший ход
+        </button>
+
+        <div class="buttons">
+            <button id="flip">🔄 Доска</button>
+            <button id="sound">🔊 Звук</button>
+            <button id="effects">💎 Эффекты</button>
+            <button id="resign" class="danger">
+                🏳 Сдаться
+            </button>
+        </div>
+
+        <button id="reviewAgain" hidden>
+            🔍 Анализ игры
+        </button>
+
+        <div id="engineStatus" class="small">
+            🧠 Загрузка Stockfish...
+        </div>
+
+    </div>
+
+    <div class="panel" id="analysisPanel">
+
+        <h3>🧠 Анализ игры</h3>
+
+        <div id="analysisPosition" class="small"></div>
+
+        <div id="score">—</div>
+
+        <div id="bestMove">
+            Поиск лучшего хода...
+        </div>
+
+        <div id="playedMove"></div>
+
+        <div id="variation"></div>
+
+        <div id="analysisDepth" class="small"></div>
+
+        <div class="navigation">
+
+            <button id="firstMove">⏮</button>
+            <button id="previousMove">◀</button>
+            <button id="nextMove">▶</button>
+            <button id="finalMove">⏭</button>
+
+        </div>
+
+        <button id="exitAnalysis">
+            ↩ Выйти из анализа
+        </button>
+
+        <button class="primary" id="analysisNewGame">
+            🎮 Новая игра
+        </button>
+
+    </div>
+
+    <div class="panel">
+
+        <h3>📜 История ходов</h3>
+
+        <div id="history">
+            Ходов пока нет
+        </div>
+
+    </div>
+
+    <div class="panel">
+
+        <h3>💎 BRILLIANT</h3>
+
+        <div id="brilliantCount"
+             style="font-size:30px;color:#32ebcf">
+            0 !!
+        </div>
+
+        <p id="quote">
+            👽 Покажи свою гениальность!
+        </p>
+
+        <div class="small">
+            Неофициальная фан-версия
+        </div>
+
+    </div>
+
+</aside>
+
+</div>
+
+<!-- Эффект блестящего хода -->
+
+<div id="brilliant">
+
+    <div class="brilliantCircle">
+        !!
+    </div>
+
+    <div class="brilliantTitle">
+        BRILLIANT
+    </div>
+
+    <div id="brilliantMove"></div>
+
+</div>
+
+<!-- Окончание партии -->
+
+<div class="modal" id="resultModal">
+
+    <div class="modalBox">
+
+        <div id="resultIcon">🏆</div>
+
+        <h2 id="resultTitle">
+            Победа!
+        </h2>
+
+        <p id="resultReason"></p>
+
+        <button id="analysisButton">
+            🔍 Анализ игры
+        </button>
+
+        <button class="primary" id="playAgain">
+            🔄 Играть снова
+        </button>
+
+        <button id="closeResult">
+            Посмотреть доску
+        </button>
+
+    </div>
+
+</div>
+
+<!-- Превращение пешки -->
+
+<div class="modal" id="promotionModal">
+
+    <div class="modalBox">
+
+        <h2>👑 Выберите фигуру</h2>
+
+        <div id="promotionButtons"></div>
+
+    </div>
+
+</div>
+
+<script type="module">
+
+import { Chess } from
+"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm";
+
+const $ = id => document.getElementById(id);
+
+let game = new Chess();
+
+let selected = null;
+let legal = [];
+
+let ended = false;
+let reviewing = false;
+let thinking = false;
+let hintThinking = false;
+let promoted = false;
+
+let flipped = false;
+let playerColor = "w";
+
+let mode = "bot";
+let difficulty = 2;
+
+let hintsLeft = 10;
+let shownHint = null;
+
+let sounds = true;
+let effects = true;
+
+let audio = null;
+
+let botTimer;
+let resultTimer;
+let effectTimer;
+
+let generation = 0;
+
+const hintLimits = [
+    0, Infinity, 10, 5, 3, 1, 0
+];
+
+const botNames = [
+    "",
+    "🐣 Новичок",
+    "😎 Любитель",
+    "👽 Инопланетянин",
+    "🔥 Профессионал",
+    "💀 Гроссмейстер",
+    "🧠 Stockfish"
+];
+
+const botSkills = [
+    0, 0, 1, 5, 10, 15, 20
+];
+
+const botTimes = [
+    0, 0, 100, 150, 250, 400, 700
+];
+
+const symbols = {
+    k: "♚",
+    q: "♛",
+    r: "♜",
+    b: "♝",
+    n: "♞",
+    p: "♟"
+};
+
+const quotes = [
+    "👽 Это просто космос!",
+    "💎 Блестящий ход!",
+    "🔥 Вот это комбинация!",
+    "🧠 Гениально!",
+    "👑 Ферзь? А зачем нам ферзь?",
+    "🚀 Межгалактический уровень!",
+    "💎 Ещё один BRILLIANT!"
+];
+
+let positions = [game.fen()];
+let moves = [];
+
+let reviewIndex = 0;
+let reviewBest = null;
+
+let lastReason = "";
+
+/* ================= ЗВУК ================= */
+
+function enableAudio() {
+    if (!sounds) return;
+
+    try {
+        if (!audio) {
+            audio = new (
+                window.AudioContext ||
+                window.webkitAudioContext
+            )();
+        }
+
+        if (audio.state === "suspended") {
+            audio.resume();
+        }
+    } catch {}
+}
+
+document.addEventListener("pointerdown", enableAudio);
+
+function tone(freq, delay = 0) {
+    if (!sounds || !audio) return;
+
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+
+    const time = audio.currentTime + delay;
+
+    oscillator.frequency.value = freq;
+
+    gain.gain.setValueAtTime(0.12, time);
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        time + 0.35
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.start(time);
+    oscillator.stop(time + 0.4);
+}
+
+/* ================= BRILLIANT ================= */
+
+function brilliant(move) {
+    if (!effects || reviewing) return;
+
+    const element = $("brilliant");
+
+    clearTimeout(effectTimer);
+
+    element.classList.remove("show");
+
+    element.querySelectorAll(".particle")
+        .forEach(p => p.remove());
+
+    void element.offsetWidth;
+
+    $("brilliantMove").textContent =
+        move.san + " !!";
+
+    $("quote").textContent =
+        quotes[Math.floor(Math.random() * quotes.length)];
+
+    for (let i = 0; i < 55; i++) {
+        const p = document.createElement("div");
+
+        p.className = "particle";
+
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 100 + Math.random() * 600;
+
+        p.style.setProperty(
+            "--x",
+            Math.cos(angle) * distance + "px"
+        );
+
+        p.style.setProperty(
+            "--y",
+            Math.sin(angle) * distance + "px"
+        );
+
+        element.appendChild(p);
+    }
+
+    element.classList.add("show");
+
+    tone(523);
+    tone(659, 0.08);
+    tone(784, 0.16);
+    tone(1047, 0.24);
+
+    effectTimer = setTimeout(() => {
+        element.classList.remove("show");
+    }, 1100);
+}
+
+/* ================= STOCKFISH ================= */
+
+let stockfish = null;
+
+let engineReady = false;
+let engineError = false;
+
+let activeTask = null;
+let queuedTask = null;
+
+function engineFailure() {
+    engineReady = false;
+    engineError = true;
+
+    activeTask = null;
+    queuedTask = null;
+
+    $("engineStatus").textContent =
+        "❌ Stockfish не загружен";
+
+    if (reviewing) {
+        $("bestMove").textContent =
+            "Движок недоступен";
+    }
+
+    if (thinking) {
+        thinking = false;
+
+        $("status").textContent =
+            "Движок недоступен. Выберите новичка.";
+    }
+
+    hintThinking = false;
+    updateHintButton();
+}
+
+function startEngine() {
+    try {
+        stockfish = new Worker(
+            "./engine/stockfish.js"
+        );
+
+        stockfish.onerror = error => {
+            console.error(error);
+            engineFailure();
+        };
+
+        stockfish.onmessage = event => {
+            const lines = String(event.data).split("\n");
+
+            for (const raw of lines) {
+                const line = raw.trim();
+
+                if (line === "uciok") {
+                    stockfish.postMessage(
+                        "setoption name Hash value 32"
+                    );
+
+                    stockfish.postMessage("isready");
+                    continue;
+                }
+
+                if (line === "readyok") {
+                    engineReady = true;
+
+                    $("engineStatus").textContent =
+                        "🟢 Stockfish готов";
+
+                    updateHintButton();
+
+                    runEngineTask();
+                    continue;
+                }
+
+                if (
+                    line.startsWith("info ") &&
+                    activeTask &&
+                    !activeTask.cancelled
+                ) {
+                    if (activeTask.kind === "review") {
+                        readReviewInfo(line, activeTask);
+                    }
+                }
+
+                if (line.startsWith("bestmove ")) {
+                    const task = activeTask;
+
+                    activeTask = null;
+
+                    const best = line.split(/\s+/)[1];
+
+                    if (
+                        task &&
+                        !task.cancelled &&
+                        task.generation === generation &&
+                        best &&
+                        best !== "(none)" &&
+                        best !== "0000"
+                    ) {
+                        task.callback(best);
+                    }
+
+                    runEngineTask();
+                }
+            }
+        };
+
+        stockfish.postMessage("uci");
+
+    } catch (error) {
+        console.error(error);
+        engineFailure();
+    }
+}
+
+function stopEngine() {
+    queuedTask = null;
+
+    if (activeTask && !activeTask.cancelled) {
+        activeTask.cancelled = true;
+
+        stockfish.postMessage("stop");
+    }
+}
+
+function searchEngine(kind, fen, callback) {
+    if (engineError) return;
+
+    stopEngine();
+
+    queuedTask = {
+        kind,
+        fen,
+        callback,
+        generation,
+        cancelled: false
+    };
+
+    runEngineTask();
+}
+
+function runEngineTask() {
+    if (
+        !engineReady ||
+        activeTask ||
+        !queuedTask
+    ) {
+        return;
+    }
+
+    activeTask = queuedTask;
+    queuedTask = null;
+
+    const task = activeTask;
+
+    const skill = task.kind === "bot"
+        ? botSkills[difficulty]
+        : 20;
+
+    stockfish.postMessage(
+        "setoption name Skill Level value " + skill
+    );
+
+    stockfish.postMessage(
+        "setoption name MultiPV value 1"
+    );
+
+    stockfish.postMessage(
+        "position fen " + task.fen
+    );
+
+    if (task.kind === "bot") {
+        stockfish.postMessage(
+            "go movetime " + botTimes[difficulty]
+        );
+    }
+
+    if (task.kind === "hint") {
+        stockfish.postMessage(
+            "go movetime 1500"
+        );
+    }
+
+    if (task.kind === "review") {
+        stockfish.postMessage(
+            "go depth 16 movetime 3500"
+        );
+    }
+}
+
+function parseUci(uci) {
+    const move = {
+        from: uci.slice(0,2),
+        to: uci.slice(2,4)
+    };
+
+    if (uci.length === 5) {
+        move.promotion = uci[4];
+    }
+
+    return move;
+}
+
+function toSan(fen, uci) {
+    try {
+        const temp = new Chess(fen);
+
+        return temp.move(parseUci(uci)).san;
+    } catch {
+        return uci;
+    }
+}
+
+/* ================= СТРЕЛКИ ================= */
+
+function hideArrows() {
+    $("bestArrow").style.display = "none";
+    $("playedArrow").style.display = "none";
+}
+
+function coordinate(square) {
+    let x = square.charCodeAt(0) - 97 + 0.5;
+    let y = 8 - Number(square[1]) + 0.5;
+
+    if (flipped) {
+        x = 8 - x;
+        y = 8 - y;
+    }
+
+    return { x, y };
+}
+
+function drawArrow(id, uci) {
+    if (!uci) return;
+
+    // В обычной партии разрешаем только
+    // подсказку, которую запросил игрок.
+
+    if (!reviewing && !shownHint) return;
+
+    if (!reviewing && id !== "bestArrow") return;
+
+    const from = coordinate(uci.slice(0,2));
+    const to = coordinate(uci.slice(2,4));
+
+    const arrow = $(id);
+
+    arrow.setAttribute("x1", from.x);
+    arrow.setAttribute("y1", from.y);
+    arrow.setAttribute("x2", to.x);
+    arrow.setAttribute("y2", to.y);
+
+    arrow.style.display = "block";
+}
+
+function redrawArrows() {
+    hideArrows();
+
+    if (reviewing && reviewBest) {
+        drawArrow("bestArrow", reviewBest);
+
+        const played = moves[reviewIndex];
+
+        if (played && played.uci !== reviewBest) {
+            drawArrow("playedArrow", played.uci);
+        }
+
+    } else if (shownHint && !ended) {
+        drawArrow("bestArrow", shownHint);
+    }
+}
+
+/* ================= ДОСКА ================= */
+
+function isBotTurn() {
+    return mode === "bot" &&
+        game.turn() !== playerColor;
+}
+
+function colorName(color) {
+    return color === "w"
+        ? "Белые"
+        : "Чёрные";
+}
+
+function renderPlayer(position, color, currentGame) {
+    const bot = mode === "bot" &&
+        color !== playerColor;
+
+    $(position + "Name").textContent = bot
+        ? botNames[difficulty]
+        : mode === "friend"
+            ? colorName(color)
+            : "Вы";
+
+    $(position + "Avatar").textContent =
+        bot ? "👽" : "😎";
+
+    $(position + "Info").textContent =
+        bot && thinking
+            ? "🧠 Думает..."
+            : colorName(color);
+
+    $(position + "Player").classList.toggle(
+        "active",
+        currentGame.turn() === color &&
+        (!ended || reviewing)
+    );
+}
+
+function renderBoard() {
+    const currentGame = reviewing
+        ? new Chess(positions[reviewIndex])
+        : game;
+
+    const board = $("board");
+
+    board.replaceChildren();
+
+    let files = "abcdefgh".split("");
+    let ranks = [8,7,6,5,4,3,2,1];
+
+    if (flipped) {
+        files.reverse();
+        ranks.reverse();
+    }
+
+    const previous = reviewing
+        ? moves[reviewIndex - 1]
+        : moves[moves.length - 1];
+
+    ranks.forEach((rank, row) => {
+        files.forEach((file, column) => {
+            const name = file + rank;
+
+            const square = document.createElement("div");
+
+            square.className = "square " +
+                ((row + column) % 2 === 0
+                    ? "light"
+                    : "dark");
+
+            if (
+                previous &&
+                (
+                    previous.from === name ||
+                    previous.to === name
+                )
+            ) {
+                square.classList.add("last");
+            }
+
+            if (selected === name && !reviewing) {
+                square.classList.add("selected");
+            }
+
+            const piece = currentGame.get(name);
+
+            if (piece) {
+                const element = document.createElement("div");
+
+                element.className = "piece " +
+                    (piece.color === "w"
+                        ? "whitePiece"
+                        : "blackPiece");
+
+                element.textContent = symbols[piece.type];
+
+                square.appendChild(element);
+
+                if (
+                    piece.type === "k" &&
+                    piece.color === currentGame.turn() &&
+                    currentGame.inCheck()
+                ) {
+                    square.classList.add("check");
+                }
+            }
+
+            const possible = legal.find(
+                move => move.to === name
+            );
+
+            if (possible && !reviewing) {
+                const dot = document.createElement("div");
+
+                dot.className = possible.captured
+                    ? "capture"
+                    : "dot";
+
+                square.appendChild(dot);
+            }
+
+            if (column === 0) {
+                const label = document.createElement("span");
+
+                label.className = "coord rank";
+                label.textContent = rank;
+
+                square.appendChild(label);
+            }
+
+            if (row === 7) {
+                const label = document.createElement("span");
+
+                label.className = "coord file";
+                label.textContent = file;
+
+                square.appendChild(label);
+            }
+
+            square.onclick = () => clickSquare(name);
+
+            board.appendChild(square);
+        });
+    });
+
+    renderPlayer(
+        "top",
+        flipped ? "w" : "b",
+        currentGame
+    );
+
+    renderPlayer(
+        "bottom",
+        flipped ? "b" : "w",
+        currentGame
+    );
+
+    renderHistory();
+    redrawArrows();
+    updateHintButton();
+}
+
+/* ================= ИСТОРИЯ ================= */
+
+function renderHistory() {
+    const history = $("history");
+
+    history.replaceChildren();
+
+    $("brilliantCount").textContent =
+        moves.length + " !!";
+
+    if (!moves.length) {
+        history.textContent = "Ходов пока нет";
+        return;
+    }
+
+    for (let i = 0; i < moves.length; i += 2) {
+        const row = document.createElement("div");
+
+        row.className = "moveRow";
+
+        const number = document.createElement("span");
+
+        number.textContent = (i / 2 + 1) + ".";
+
+        row.appendChild(number);
+
+        for (let j = 0; j < 2; j++) {
+            const index = i + j;
+
+            const cell = document.createElement("span");
+
+            cell.className = "moveCell";
+
+            if (moves[index]) {
+                cell.textContent = moves[index].san;
+
+                if (reviewing) {
+                    cell.classList.add("clickable");
+
+                    if (index === reviewIndex) {
+                        cell.classList.add("current");
+                    }
+
+                    cell.onclick = () => {
+                        reviewPosition(index);
+                    };
+                }
+            }
+
+            row.appendChild(cell);
+        }
+
+        history.appendChild(row);
+    }
+
+    if (!reviewing) {
+        history.scrollTop = history.scrollHeight;
+    }
+}
+
+/* ================= ХОДЫ ================= */
+
+function clickSquare(square) {
+    if (
+        ended ||
+        reviewing ||
+        thinking ||
+        hintThinking ||
+        promoted ||
+        isBotTurn()
+    ) return;
+
+    if (selected === square) {
+        selected = null;
+        legal = [];
+
+        renderBoard();
+        return;
+    }
+
+    const move = legal.find(
+        item => item.to === square
+    );
+
+    if (move) {
+        if (move.promotion) {
+            promotion(selected, square);
+            return;
+        }
+
+        makeMove({
+            from: selected,
+            to: square
+        });
+
+        return;
+    }
+
+    const piece = game.get(square);
+
+    if (piece && piece.color === game.turn()) {
+        selected = square;
+
+        legal = game.moves({
+            square,
+            verbose: true
+        });
+
+        tone(400);
+    } else {
+        selected = null;
+        legal = [];
+    }
+
+    renderBoard();
+}
+
+function promotion(from, to) {
+    promoted = true;
+
+    const container = $("promotionButtons");
+
+    container.replaceChildren();
+
+    for (const type of ["q","r","b","n"]) {
+        const button = document.createElement("button");
+
+        button.textContent = symbols[type];
+
+        button.onclick = () => {
+            promoted = false;
+
+            $("promotionModal").classList.remove("visible");
+
+            makeMove({
+                from,
+                to,
+                promotion: type
+            });
+        };
+
+        container.appendChild(button);
+    }
+
+    $("promotionModal").classList.add("visible");
+}
+
+function makeMove(data) {
+    if (ended || reviewing) return;
+
+    let move;
+
+    try {
+        move = game.move(data);
+    } catch {
+        return;
+    }
+
+    if (!move) return;
+
+    // Убираем подсказку сразу после хода.
+
+    shownHint = null;
+    hideArrows();
+
+    selected = null;
+    legal = [];
+
+    moves.push({
+        from: move.from,
+        to: move.to,
+        san: move.san,
+        uci: move.from +
+             move.to +
+             (move.promotion || "")
+    });
+
+    positions.push(game.fen());
+
+    tone(220);
+
+    renderBoard();
+    brilliant(move);
+
+    if (checkEnd()) return;
+
+    updateStatus();
+    scheduleBot();
+}
+
+function updateStatus() {
+    if (ended || reviewing) return;
+
+    if (hintThinking) {
+        $("status").textContent =
+            "💡 Stockfish ищет подсказку...";
+        return;
+    }
+
+    if (thinking) {
+        $("status").textContent =
+            "👽 Бот думает...";
+        return;
+    }
+
+    $("status").textContent =
+        (game.turn() === "w"
+            ? "⚪ Ход белых"
+            : "⚫ Ход чёрных") +
+        (game.inCheck() ? " — ШАХ!" : "");
+}
+
+/* ================= ПОДСКАЗКИ ================= */
+
+function updateHintButton() {
+    const button = $("hint");
+
+    // В игре вдвоём и на максимальном уровне
+    // кнопка подсказки отсутствует.
+
+    button.hidden =
+        mode === "friend" ||
+        difficulty === 6 ||
+        ended ||
+        reviewing;
+
+    if (button.hidden) return;
+
+    const amount = hintsLeft === Infinity
+        ? "∞"
+        : hintsLeft;
+
+    button.textContent = hintThinking
+        ? "🧠 Ищу лучший ход..."
+        : shownHint
+            ? "✅ Подсказка показана"
+            : "💡 Лучший ход (" + amount + ")";
+
+    button.disabled =
+        hintsLeft <= 0 ||
+        thinking ||
+        hintThinking ||
+        !!shownHint ||
+        isBotTurn() ||
+        !engineReady;
+}
+
+$("hint").onclick = () => {
+    if (
+        ended ||
+        reviewing ||
+        thinking ||
+        hintThinking ||
+        shownHint ||
+        difficulty === 6 ||
+        mode !== "bot" ||
+        hintsLeft <= 0 ||
+        isBotTurn() ||
+        !engineReady
+    ) return;
+
+    hintThinking = true;
+
+    updateHintButton();
+    updateStatus();
+
+    const fen = game.fen();
+
+    searchEngine("hint", fen, best => {
+        hintThinking = false;
+
+        if (
+            ended ||
+            reviewing ||
+            game.fen() !== fen
+        ) return;
+
+        shownHint = best;
+
+        if (hintsLeft !== Infinity) {
+            hintsLeft--;
+        }
+
+        drawArrow("bestArrow", best);
+
+        $("quote").textContent =
+            "👽 Попробуй ход " +
+            toSan(fen, best) + "!";
+
+        tone(880);
+
+        updateStatus();
+        updateHintButton();
+    });
+};
+
+/* ================= БОТЫ ================= */
+
+function scheduleBot() {
+    clearTimeout(botTimer);
+
+    if (
+        ended ||
+        reviewing ||
+        !isBotTurn()
+    ) {
+        return;
+    }
+
+    thinking = true;
+
+    renderBoard();
+    updateStatus();
+
+    botTimer = setTimeout(() => {
+        if (
+            ended ||
+            reviewing ||
+            !isBotTurn()
+        ) return;
+
+        // Самый простой бот ходит случайно.
+
+        if (difficulty === 1) {
+            const possible = game.moves({
+                verbose: true
+            });
+
+            const move = possible[
+                Math.floor(Math.random() * possible.length)
+            ];
+
+            thinking = false;
+
+            if (move) {
+                makeMove(move);
+            }
+
+            return;
+        }
+
+        if (engineError) {
+            thinking = false;
+
+            $("status").textContent =
+                "Stockfish не загружен. Выберите новичка.";
+
+            updateHintButton();
+            return;
+        }
+
+        const fen = game.fen();
+
+        // Расчёты бота никак не показываются игроку.
+
+        searchEngine("bot", fen, best => {
+            thinking = false;
+
+            if (
+                ended ||
+                reviewing ||
+                game.fen() !== fen
+            ) return;
+
+            makeMove(parseUci(best));
+        });
+
+    }, effects ? 1100 : 100);
+}
+
+/* ================= КОНЕЦ ИГРЫ ================= */
+
+function checkEnd() {
+    if (game.isCheckmate()) {
+        finishGame(
+            "Мат!",
+            game.turn() === "w" ? "b" : "w"
+        );
+
+        return true;
+    }
+
+    if (game.isStalemate()) {
+        finishGame("Пат!", null);
+        return true;
+    }
+
+    if (game.isInsufficientMaterial()) {
+        finishGame(
+            "Недостаточно материала",
+            null
+        );
+
+        return true;
+    }
+
+    if (game.isThreefoldRepetition()) {
+        finishGame(
+            "Троекратное повторение",
+            null
+        );
+
+        return true;
+    }
+
+    if (game.isDrawByFiftyMoves()) {
+        finishGame(
+            "Правило 50 ходов",
+            null
+        );
+
+        return true;
+    }
+
+    return false;
+}
+
+function finishGame(reason, winner) {
+    if (ended) return;
+
+    ended = true;
+    thinking = false;
+    hintThinking = false;
+
+    generation++;
+
+    stopEngine();
+
+    clearTimeout(botTimer);
+
+    shownHint = null;
+    selected = null;
+    legal = [];
+
+    hideArrows();
+
+    lastReason = reason;
+
+    $("status").textContent = reason;
+
+    $("reviewAgain").hidden = false;
+
+    $("resign").disabled = true;
+
+    let title;
+    let icon;
+
+    if (!winner) {
+        title = "Ничья!";
+        icon = "🤝";
+
+    } else if (mode === "friend") {
+        title = colorName(winner) + " победили!";
+        icon = "🏆";
+
+    } else if (winner === playerColor) {
+        title = "ВЫ ПОБЕДИЛИ!";
+        icon = "🏆";
+
+    } else {
+        title = "Победил бот!";
+        icon = "👽";
+    }
+
+    $("resultTitle").textContent = title;
+    $("resultIcon").textContent = icon;
+
+    $("resultReason").textContent =
+        reason + " · Ходов: " + moves.length;
+
+    renderBoard();
+
+    resultTimer = setTimeout(() => {
+        $("resultModal").classList.add("visible");
+
+        tone(523);
+        tone(659, 0.15);
+        tone(784, 0.3);
+
+    }, effects ? 1150 : 100);
+}
+
+/* ================= АНАЛИЗ ИГРЫ ================= */
+
+function beginAnalysis() {
+    // Анализ разрешён исключительно после партии.
+
+    if (!ended) return;
+
+    clearTimeout(resultTimer);
+
+    generation++;
+
+    stopEngine();
+
+    reviewing = true;
+    shownHint = null;
+
+    $("resultModal").classList.remove("visible");
+
+    $("gameSettings").hidden = true;
+
+    $("analysisPanel").style.display = "block";
+    $("evaluationBar").style.display = "block";
+
+    reviewPosition(0);
+}
+
+function reviewPosition(index) {
+    if (!reviewing) return;
+
+    generation++;
+
+    stopEngine();
+
+    reviewIndex = Math.max(
+        0,
+        Math.min(index, positions.length - 1)
+    );
+
+    reviewBest = null;
+
+    hideArrows();
+
+    const fen = positions[reviewIndex];
+    const temp = new Chess(fen);
+
+    renderBoard();
+
+    $("analysisPosition").textContent =
+        "Позиция " +
+        reviewIndex +
+        " из " +
+        moves.length;
+
+    $("status").textContent =
+        "🔍 Анализ · " +
+        colorName(temp.turn()) +
+        " ходят";
+
+    $("score").textContent = "—";
+
+    $("whiteBar").style.height = "50%";
+
+    $("bestMove").textContent =
+        "🧠 Поиск лучшего хода...";
+
+    $("variation").textContent = "";
+
+    $("analysisDepth").textContent = "";
+
+    const played = moves[reviewIndex];
+
+    $("playedMove").textContent = played
+        ? "Сыграно: " + played.san
+        : "Последняя позиция партии";
+
+    $("previousMove").disabled =
+        reviewIndex === 0;
+
+    $("firstMove").disabled =
+        reviewIndex === 0;
+
+    $("nextMove").disabled =
+        reviewIndex === moves.length;
+
+    $("finalMove").disabled =
+        reviewIndex === moves.length;
+
+    if (temp.isCheckmate()) {
+        $("score").textContent = "МАТ";
+
+        $("bestMove").textContent =
+            "🏆 Мат!";
+
+        $("whiteBar").style.height =
+            temp.turn() === "w"
+                ? "0%"
+                : "100%";
+
+        return;
+    }
+
+    if (
+        temp.isDraw() ||
+        (
+            reviewIndex === moves.length &&
+            game.isThreefoldRepetition()
+        )
+    ) {
+        $("score").textContent = "0.00";
+
+        $("bestMove").textContent =
+            "🤝 Ничья";
+
+        return;
+    }
+
+    if (engineError) {
+        $("bestMove").textContent =
+            "❌ Не удалось загрузить Stockfish";
+
+        return;
+    }
+
+    searchEngine("review", fen, best => {
+        if (
+            !reviewing ||
+            positions[reviewIndex] !== fen
+        ) return;
+
+        reviewBest = best;
+
+        const san = toSan(fen, best);
+
+        $("bestMove").textContent =
+            "🟢 Лучший ход: " + san;
+
+        if (played) {
+            $("playedMove").textContent =
+                played.uci === best
+                    ? "⭐ Сыгран лучший ход: " + played.san
+                    : "🔴 Сыграно: " + played.san;
+        }
+
+        redrawArrows();
+    });
+}
+
+function readReviewInfo(line, task) {
+    if (
+        !reviewing ||
+        task.cancelled ||
+        task.generation !== generation
+    ) return;
+
+    const scoreMatch = line.match(
+        /\bscore (cp|mate) (-?\d+)/
+    );
+
+    const depthMatch = line.match(
+        /\bdepth (\d+)/
+    );
+
+    const pvMatch = line.match(
+        /\bpv (.+)$/
+    );
+
+    if (depthMatch) {
+        $("analysisDepth").textContent =
+            "Глубина: " + depthMatch[1];
+    }
+
+    const temp = new Chess(task.fen);
+
+    if (scoreMatch) {
+        const type = scoreMatch[1];
+
+        let value = Number(scoreMatch[2]);
+
+        if (temp.turn() === "b") {
+            value = -value;
+        }
+
+        let percentage;
+
+        if (type === "mate") {
+            $("score").textContent =
+                (value > 0 ? "M" : "−M") +
+                Math.abs(value);
+
+            percentage = value > 0 ? 100 : 0;
+
+        } else {
+            const evaluation = value / 100;
+
+            $("score").textContent =
+                (evaluation > 0 ? "+" : "") +
+                evaluation.toFixed(2);
+
+            percentage =
+                100 / (
+                    1 + Math.exp(-evaluation * 0.45)
+                );
+        }
+
+        $("whiteBar").style.height =
+            percentage + "%";
+
+        $("whiteBar").style.bottom =
+            flipped ? "auto" : "0";
+
+        $("whiteBar").style.top =
+            flipped ? "0" : "auto";
+    }
+
+    if (pvMatch) {
+        const variation = pvMatch[1]
+            .trim()
+            .split(/\s+/)
+            .slice(0, 8);
+
+        const san = [];
+
+        for (const uci of variation) {
+            try {
+                const move = temp.move(
+                    parseUci(uci)
+                );
+
+                san.push(move.san);
+            } catch {
+                break;
+            }
+        }
+
+        $("variation").textContent =
+            "Продолжение: " + san.join(" ");
+
+        if (variation.length) {
+            reviewBest = variation[0];
+
+            $("bestMove").textContent =
+                "🟢 Лучший ход: " +
+                toSan(task.fen, reviewBest);
+
+            redrawArrows();
+        }
+    }
+}
+
+function exitAnalysis() {
+    generation++;
+
+    stopEngine();
+
+    reviewing = false;
+    reviewBest = null;
+
+    hideArrows();
+
+    $("analysisPanel").style.display = "none";
+    $("evaluationBar").style.display = "none";
+
+    $("gameSettings").hidden = false;
+
+    $("status").textContent = lastReason;
+
+    renderBoard();
+}
+
+/* ================= НОВАЯ ИГРА ================= */
+
+function newGame() {
+    generation++;
+
+    stopEngine();
+
+    clearTimeout(botTimer);
+    clearTimeout(resultTimer);
+    clearTimeout(effectTimer);
+
+    game = new Chess();
+
+    selected = null;
+    legal = [];
+
+    ended = false;
+    reviewing = false;
+    thinking = false;
+    hintThinking = false;
+    promoted = false;
+
+    shownHint = null;
+    reviewBest = null;
+
+    moves = [];
+    positions = [game.fen()];
+
+    mode = $("mode").value;
+
+    difficulty = Number(
+        $("difficulty").value
+    );
+
+    playerColor = $("color").value;
+
+    if (playerColor === "random") {
+        playerColor = Math.random() < 0.5
+            ? "w"
+            : "b";
+    }
+
+    if (mode === "friend") {
+        playerColor = "w";
+    }
+
+    flipped = playerColor === "b";
+
+    hintsLeft = hintLimits[difficulty];
+
+    $("gameSettings").hidden = false;
+
+    $("analysisPanel").style.display = "none";
+    $("evaluationBar").style.display = "none";
+
+    $("resultModal").classList.remove("visible");
+    $("promotionModal").classList.remove("visible");
+    $("brilliant").classList.remove("show");
+
+    $("reviewAgain").hidden = true;
+
+    $("resign").disabled = false;
+
+    $("quote").textContent =
+        "👽 Покажи свою гениальность!";
+
+    hideArrows();
+
+    renderBoard();
+    updateStatus();
+    scheduleBot();
+}
+
+/* ================= КНОПКИ ================= */
+
+$("newGame").onclick = newGame;
+
+$("playAgain").onclick = newGame;
+
+$("analysisNewGame").onclick = newGame;
+
+$("analysisButton").onclick = beginAnalysis;
+
+$("reviewAgain").onclick = beginAnalysis;
+
+$("exitAnalysis").onclick = exitAnalysis;
+
+$("firstMove").onclick = () => {
+    reviewPosition(0);
+};
+
+$("previousMove").onclick = () => {
+    reviewPosition(reviewIndex - 1);
+};
+
+$("nextMove").onclick = () => {
+    reviewPosition(reviewIndex + 1);
+};
+
+$("finalMove").onclick = () => {
+    reviewPosition(moves.length);
+};
+
+$("closeResult").onclick = () => {
+    $("resultModal").classList.remove("visible");
+};
+
+$("flip").onclick = () => {
+    flipped = !flipped;
+    renderBoard();
+};
+
+$("sound").onclick = () => {
+    sounds = !sounds;
+
+    $("sound").textContent = sounds
+        ? "🔊 Звук"
+        : "🔇 Звук";
+
+    if (sounds) {
+        enableAudio();
+        tone(700);
+    }
+};
+
+$("effects").onclick = () => {
+    effects = !effects;
+
+    $("effects").textContent = effects
+        ? "💎 Эффекты"
+        : "❌ Эффекты";
+
+    if (!effects) {
+        $("brilliant").classList.remove("show");
+    }
+};
+
+$("resign").onclick = () => {
+    if (ended || reviewing || promoted) return;
+
+    if (!confirm("Вы действительно хотите сдаться?")) {
+        return;
+    }
+
+    const loser = mode === "bot"
+        ? playerColor
+        : game.turn();
+
+    const winner = loser === "w"
+        ? "b"
+        : "w";
+
+    finishGame(
+        colorName(loser) + " сдались",
+        winner
+    );
+};
+
+$("mode").onchange = () => {
+    const friend = $("mode").value === "friend";
+
+    $("difficulty").disabled = friend;
+    $("color").disabled = friend;
+};
+
+document.addEventListener("keydown", event => {
+    if (!reviewing) return;
+
+    if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        reviewPosition(reviewIndex - 1);
+    }
+
+    if (event.key === "ArrowRight") {
+        event.preventDefault();
+        reviewPosition(reviewIndex + 1);
+    }
+
+    if (event.key === "Home") {
+        event.preventDefault();
+        reviewPosition(0);
+    }
+
+    if (event.key === "End") {
+        event.preventDefault();
+        reviewPosition(moves.length);
+    }
+});
+
+/* ================= ЗАПУСК ================= */20:20 21.12.2026
+/* ================= ОНЛАЙН ================= */
+
+let online = false, connected = false, isHost = false;
+let myColor = "w", peer = null, conn = null, rematchSent = false;
+
+const net = document.createElement("div");
+net.className = "panel";
+net.innerHTML = `
+    <h3>🌐 Онлайн с другом</h3>
+    <button id="netCreate" class="primary">Создать комнату</button>
+    <input id="netCode" placeholder="Код комнаты" maxlength="6"
+        style="width:100%;padding:13px;margin-top:10px;font-size:18px">
+    <button id="netJoin">Подключиться</button>
+    <button id="netLeave">Выйти из онлайна</button>
+    <p id="netInfo" class="small">Вы не в сети</p>`;
+document.querySelector("aside").prepend(net);
+
+const info = text => $("netInfo").textContent = text;
+const other = color => color === "w" ? "b" : "w";
+
+function loadPeer() {
+    if (window.Peer) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+}
+
+/* Оборачиваем старые функции игры */
+
+const oldNewGame = newGame;
+const oldMakeMove = makeMove;
+const oldClick = clickSquare;
+const oldStatus = updateStatus;
+const oldPlayer = renderPlayer;
+const oldResign = $("resign").onclick;
+
+clickSquare = square => {
+    if (online && (!connected || game.turn() !== myColor)) return;
+    oldClick(square);
+};
+
+makeMove = data => {
+    if (!online) return oldMakeMove(data);
+    if (!connected || game.turn() !== myColor) return;
+
+    const ply = moves.length;
+    oldMakeMove(data);
+
+    if (moves.length > ply) {
+        conn.send({ type: "move", data, ply });
+    }
+};
+
+updateStatus = () => {
+    oldStatus();
+    if (!online || ended || reviewing) return;
+
+    $("status").textContent = !connected
+        ? "❌ Нет связи с соперником"
+        : (game.turn() === myColor ? "✅ Ваш ход" : "⏳ Ход соперника")
+          + (game.inCheck() ? " — ШАХ!" : "");
+};
+
+renderPlayer = (position, color, current) => {
+    oldPlayer(position, color, current);
+    if (online) {
+        $(position + "Name").textContent =
+            color === myColor ? "Вы" : "Соперник";
+    }
+};
+
+function beginOnline(color) {
+    online = true;
+    myColor = color;
+    rematchSent = false;
+    $("mode").value = "friend";
+    oldNewGame();
+    flipped = color === "b";
+    renderBoard();
+    updateStatus();
+    info("🟢 Соперник подключён. Вы: " + colorName(color));
+}
+
+function startRound(hostColor) {
+    conn.send({ type: "start", color: other(hostColor) });
+    beginOnline(hostColor);
+}
+
+function onData(msg) {
+    if (msg.type === "start" && !isHost) {
+        beginOnline(msg.color);
+    }
+
+    if (msg.type === "move" && online && !ended &&
+        game.turn() !== myColor && msg.ply === moves.length) {
+
+        if (reviewing) exitAnalysis();
+        oldMakeMove(msg.data);
+    }
+
+    if (msg.type === "resign" && online && !ended) {
+        finishGame("Соперник сдался", myColor);
+    }
+
+    if (msg.type === "rematch" && ended) {
+        if (confirm("Соперник предлагает реванш. Играем?")) {
+            if (isHost) startRound(other(myColor));
+            else conn.send({ type: "accept" });
+        }
+    }
+
+    if (msg.type === "accept" && isHost && rematchSent) {
+        startRound(other(myColor));
+    }
+}
+
+function setupConnection(connection) {
+    conn = connection;
+
+    conn.on("open", () => {
+        
+/* ================= ОНЛАЙН ================= */
+
+let online = false, connected = false, isHost = false;
+let myColor = "w", peer = null, conn = null, rematchSent = false;
+
+const net = document.createElement("div");
+net.className = "panel";
+net.innerHTML = `
+    <h3>🌐 Онлайн с другом</h3>
+    <button id="netCreate" class="primary">Создать комнату</button>
+    <input id="netCode" placeholder="Код комнаты" maxlength="6"
+        style="width:100%;padding:13px;margin-top:10px;font-size:18px">
+    <button id="netJoin">Подключиться</button>
+    <button id="netLeave">Выйти из онлайна</button>
+    <p id="netInfo" class="small">Вы не в сети</p>`;
+document.querySelector("aside").prepend(net);
+
+const info = text => $("netInfo").textContent = text;
+const other = color => color === "w" ? "b" : "w";
+
+function loadPeer() {
+    if (window.Peer) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+}
+
+/* Оборачиваем старые функции игры */
+
+const oldNewGame = newGame;
+const oldMakeMove = makeMove;
+const oldClick = clickSquare;
+const oldStatus = updateStatus;
+const oldPlayer = renderPlayer;
+const oldResign = $("resign").onclick;
+
+clickSquare = square => {
+    if (online && (!connected || game.turn() !== myColor)) return;
+    oldClick(square);
+};
+
+makeMove = data => {
+    if (!online) return oldMakeMove(data);
+    if (!connected || game.turn() !== myColor) return;
+
+    const ply = moves.length;
+    oldMakeMove(data);
+
+    if (moves.length > ply) {
+        conn.send({ type: "move", data, ply });
+    }
+};
+
+updateStatus = () => {
+    oldStatus();
+    if (!online || ended || reviewing) return;
+
+    $("status").textContent = !connected
+        ? "❌ Нет связи с соперником"
+        : (game.turn() === myColor ? "✅ Ваш ход" : "⏳ Ход соперника")
+          + (game.inCheck() ? " — ШАХ!" : "");
+};
+
+renderPlayer = (position, color, current) => {
+    oldPlayer(position, color, current);
+    if (online) {
+        $(position + "Name").textContent =
+            color === myColor ? "Вы" : "Соперник";
+    }
+};
+
+function beginOnline(color) {
+    online = true;
+    myColor = color;
+    rematchSent = false;
+    $("mode").value = "friend";
+    oldNewGame();
+    flipped = color === "b";
+    renderBoard();
+    updateStatus();
+    info("🟢 Соперник подключён. Вы: " + colorName(color));
+}
+
+function startRound(hostColor) {
+    conn.send({ type: "start", color: other(hostColor) });
+    beginOnline(hostColor);
+}
+
+function onData(msg) {
+    if (msg.type === "start" && !isHost) {
+        beginOnline(msg.color);
+    }
+
+    if (msg.type === "move" && online && !ended &&
+        game.turn() !== myColor && msg.ply === moves.length) {
+
+        if (reviewing) exitAnalysis();
+        oldMakeMove(msg.data);
+    }
+
+    if (msg.type === "resign" && online && !ended) {
+        finishGame("Соперник сдался", myColor);
+    }
+
+    if (msg.type === "rematch" && ended) {
+        if (confirm("Соперник предлагает реванш. Играем?")) {
+            if (isHost) startRound(other(myColor));
+            else conn.send({ type: "accept" });
+        }
+    }
+
+    if (msg.type === "accept" && isHost && rematchSent) {
+        startRound(other(myColor));
+    }
+}
+
+function setupConnection(connection) {
+    conn = connection;
+
+    conn.on("open", () => {
+        if (conn !== connection) return;
+        connected = true;
+        if (isHost) startRound("w");
+    });
+
+    conn.on("data", msg => {
+        if (conn === connection) onData(msg);
+    });
+
+    conn.on("close", () => {
+        if (conn !== connection) return;
+        connected = false;
+        info("Соперник отключился. Нажмите «Выйти из онлайна».");
+        updateStatus();
+    });
+}
+
+function disconnect() {
+    const oldPeer = peer;
+    peer = null;
+    conn = null;
+    online = false;
+    connected = false;
+    if (oldPeer) oldPeer.destroy();
+    info("Вы не в сети");
+}
+
+async function openRoom(host) {
+    const code = host
+        ? Math.random().toString(36).slice(2, 8).padEnd(6, "0").toUpperCase()
+        : $("netCode").value.trim().toUpperCase();
+
+    if (code.length !== 6) return info("Введите код из 6 символов");
+
+    disconnect();
+    info("Подключение...");
+
+    try {
+        await loadPeer();
+    } catch {
+        return info("❌ Нет интернета");
+    }
+
+    disconnect();
+    isHost = host;
+
+    const id = "witty-alien-chess-" + code;
+    const current = host ? new Peer(id) : new Peer();
+    peer = current;
+
+    current.on("open", () => {
+        if (peer !== current) return;
+
+        if (host) info("Код комнаты: " + code + " — отправьте другу");
+        else setupConnection(current.connect(id, { reliable: true }));
+    });
+
+    current.on("connection", connection => {
+        if (!host || peer !== current || conn) {
+            connection.close();
+            return;
+        }
+        setupConnection(connection);
+    });
+
+    current.on("error", error => {
+        if (peer === current) info("❌ Ошибка связи: " + error.type);
+    });
+}
+
+function leaveAndRestart() {
+    if (peer && !confirm("Выйти из онлайн-игры?")) return;
+    const wasOnline = online;
+    disconnect();
+    if (wasOnline) $("mode").value = "bot";
+    $("difficulty").disabled = $("mode").value === "friend";
+    $("color").disabled = $("mode").value === "friend";
+    oldNewGame();
+}
+
+function playAgain() {
+    if (!online) return oldNewGame();
+    if (!connected) return leaveAndRestart();
+
+    rematchSent = true;
+    conn.send({ type: "rematch" });
+    $("resultModal").classList.remove("visible");
+    info("Предложение реванша отправлено");
+}
+
+$("netCreate").onclick = () => openRoom(true);
+$("netJoin").onclick = () => openRoom(false);
+$("netLeave").onclick = leaveAndRestart;
+$("newGame").onclick = leaveAndRestart;
+$("playAgain").onclick = playAgain;
+$("analysisNewGame").onclick = playAgain;
+
+$("resign").onclick = () => {
+    if (!online) return oldResign();
+    if (!connected || ended || !confirm("Сдаться?")) return;
+
+    conn.send({ type: "resign" });
+    finishGame(colorName(myColor) + " сдались", other(myColor));
+};
+startEngine();
+
+newGame();
+
+</script>
+
+</body>
+</html>
